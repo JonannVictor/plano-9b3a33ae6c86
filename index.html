@@ -43,6 +43,9 @@
   .cen .v{font-size:22px;color:var(--gold2)}
   .cen .t{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
   footer{text-align:center;color:var(--muted);font-size:13px;font-style:italic;margin-top:36px;line-height:1.7}
+  input.edit{background:transparent;border:none;border-bottom:1px dashed var(--gold);color:var(--gold2);font:inherit;width:4.2em;text-align:left;padding:0}
+  input.edit:focus{outline:none;border-bottom:1px solid var(--gold2)}
+  .editnota{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -56,26 +59,26 @@
 
   <section class="meta">
     <div class="label">Meta pra casar e começar a vida juntos</div>
-    <div class="valor">R$ 5.750</div>
-    <div class="faixa">estimativa entre R$ 4.800 e R$ 6.700 · casamento em Timon, vontade: janeiro de 2027</div>
+    <div class="valor" id="metaValor">R$ 5.750</div>
+    <div class="faixa">estimativa entre R$ 4.800 e R$ 6.700 · casamento em Timon, vontade: janeiro de 2027</div><p class="editnota">✎ Toque nos valores sublinhados pra editar — a meta recalcula na hora e fica salvo neste aparelho.</p>
   </section>
 
   <section class="grid">
     <div class="card">
       <h3>✈ Passagens</h3>
-      <div class="big">R$ 3.100</div>
+      <div class="big">R$ <input class="edit" data-key="passagens" type="number" inputmode="numeric" min="0" step="10" value="3100"></div>
       <p>Ida e volta do Jonann (Porto Alegre ↔ Teresina) + a vinda da Angela pra cá, com bagagem.</p>
       <div class="bar"><i style="width:54%"></i></div>
     </div>
     <div class="card">
       <h3>§ Cartório</h3>
-      <div class="big">R$ 350</div>
+      <div class="big">R$ <input class="edit" data-key="cartorio" type="number" inputmode="numeric" min="0" step="10" value="350"></div>
       <p>Habilitação e registro em Timon/MA. Pode sair de graça pela gratuidade ou pelo Casamento Comunitário.</p>
       <div class="bar"><i style="width:6%"></i></div>
     </div>
     <div class="card">
       <h3>✦ Extras</h3>
-      <div class="big">R$ 2.300</div>
+      <div class="big">R$ <input class="edit" data-key="extras" type="number" inputmode="numeric" min="0" step="10" value="2300"></div>
       <p>Certidões, ônibus, alianças simples, roupa dos dois, comemoração simples com a família e margem de imprevisto.</p>
       <div class="bar"><i style="width:40%"></i></div>
     </div>
@@ -104,6 +107,7 @@
 
   <section class="sim">
     <h3 style="text-align:center;font-weight:normal;font-size:19px">Simula com a gente</h3>
+    <label>Já guardado: R$ <input class="edit" data-key="guardado" type="number" inputmode="numeric" min="0" step="10" value="0"></label>
     <label>Guardando por mês: <output id="oMes">R$ 450</output></label>
     <input type="range" id="mes" min="0" max="1500" step="50" value="450">
     <label>Venda extra da Hineni: <output id="oVenda">R$ 0</output></label>
@@ -114,7 +118,7 @@
   <section class="grid">
     <div class="card">
       <h3>⌂ Nossa casa</h3>
-      <div class="big">R$ 600/mês</div>
+      <div class="big">R$ <input class="edit" data-key="casa" type="number" inputmode="numeric" min="0" step="10" value="600"></div>
       <p>Casa do pai do Jonann, contas divididas: aluguel 400 + água 50 + internet 50 + luz ~100. Sem mobília pra comprar — a Angela vem só com a mala de roupas.</p>
     </div>
     <div class="card">
@@ -155,19 +159,28 @@
   </footer>
 </div>
 <script>
-  const META=5750, fmt=v=>'R$ '+v.toLocaleString('pt-BR');
+  const fmt=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
+  const inputs=[...document.querySelectorAll('input.edit')];
+  inputs.forEach(i=>{
+    const salvo=localStorage.getItem('plano-'+i.dataset.key);
+    if(salvo!==null) i.value=salvo;
+    i.addEventListener('input',()=>{localStorage.setItem('plano-'+i.dataset.key,i.value);calc();});
+  });
+  const val=k=>{const i=document.querySelector('[data-key="'+k+'"]');return i?Math.max(+i.value||0,0):0;};
   const mes=document.getElementById('mes'), venda=document.getElementById('venda');
   function calc(){
-    const m=+mes.value, v=+venda.value;
+    const meta=val('passagens')+val('cartorio')+val('extras');
+    document.getElementById('metaValor').textContent=fmt(meta);
+    const m=+mes.value, v=+venda.value, g=val('guardado');
     document.getElementById('oMes').textContent=fmt(m);
     document.getElementById('oVenda').textContent=fmt(v);
-    const falta=Math.max(META-v,0);
+    const falta=Math.max(meta-v-g,0);
     let txt;
-    if(falta===0) txt='Com essa venda, a meta fecha <b>na hora</b> 🎉';
-    else if(m===0) txt='Faltariam <b>'+fmt(falta)+'</b> — qualquer valor por mês já começa a contar.';
+    if(falta===0) txt='Meta fechada 🎉 É só marcar a data!';
+    else if(m===0) txt='Faltam <b>'+fmt(falta)+'</b> — qualquer valor por mês já começa a contar.';
     else{
       const meses=Math.ceil(falta/m);
-      txt='Faltariam <b>'+fmt(falta)+'</b>, juntando em cerca de <b>'+meses+(meses===1?' mês':' meses')+'</b>.';
+      txt='Faltam <b>'+fmt(falta)+'</b>, juntando em cerca de <b>'+meses+(meses===1?' mês':' meses')+'</b>.';
     }
     document.getElementById('res').innerHTML=txt;
   }
